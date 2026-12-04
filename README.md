@@ -1,107 +1,72 @@
-# Mapa interactiu dels Espais Test Agraris de Catalunya
+# Mapa interactiu dels Espais Test Agraris
 
-## 1. Descripció
+Mapa web interactiu dels Espais Test Agraris de Catalunya. La visualització mostra la ubicació de cada espai, el municipi, l'estat i l'orientació productiva mitjançant marcadors personalitzats sobre un mapa base seleccionable.
 
-Mapa interactiu que permet visualitzar la distribució territorial dels Espais Test Agraris de Catalunya i consultar-ne les principals característiques.
+## Visualització
 
-Les iniciatives es representen geogràficament mitjançant punts de colors, classificats segons la seva orientació productiva. Cada punt incorpora una fitxa informativa amb les dades principals de l'espai test.
+- [Mapa publicat](https://miquelcamps6.github.io/mapa_web_ET/)
+- [Vista d'incrustació](codi_html.html)
 
-## 2. Funcionalitats
+## Funcionalitats
 
-- **Visualització territorial:** representació geogràfica dels Espais Test Agraris sobre cartografia d'OpenStreetMap.
-- **Classificació per orientació productiva:** identificació de les iniciatives mitjançant un codi de colors.
-- **Consulta d'informació:** finestra emergent (*popup*) amb les dades de cada espai test.
-- **Filtratge per categories:** possibilitat d'activar o desactivar les diferents capes d'informació.
-- **Llegenda:** identificació visual de les categories productives representades.
-- **Adaptació de pantalla:** ajustament del mapa a les dimensions de la finestra del navegador.
+- Mapa inicial centrat a Catalunya.
+- Canvi entre els mapes base OpenStreetMap i ICGC.
+- Reprojectació de coordenades EPSG:25831 a EPSG:4326.
+- Marcadors diferenciats segons el grup d'orientació:
+  - **Ramader:** icona de cabra.
+  - **Agrícola i altres grups:** icona d'horta.
+- Finestra emergent amb el nom, municipi, estat i orientació productiva de cada espai.
 
-## 3. Categories d'orientació productiva
+## Estructura del projecte
 
-Cada orientació productiva disposa d'un color específic:
-
-| Orientació productiva | Color |
+| Fitxer | Descripció |
 |---|---|
-| Cabrum de carn | Vermell |
-| Horta | Blau |
-| Oví de llet | Lila |
-| Cabrum de llet | Taronja |
-| Fruiters | Verd |
-| Oví i cabrum de carn | Marró |
-| Cultiu de secà | Groc |
-| Vinya | Rosa |
-| Sense informació | Gris |
+| `index.html` | Aplicació web del mapa interactiu |
+| `espais_test.geojson` | Dades geogràfiques i atributs dels espais |
+| `icona_cabra.svg` | Icona dels espais ramaders |
+| `icona_cercles_verticals.svg` | Icona dels espais agrícoles |
+| `icona_semicercles.svg` | Icona auxiliar disponible |
+| `icona-diagonals+horitzontals.svg` | Icona auxiliar disponible |
+| `codi_html.html` | Exemple d'incrustació del mapa amb un `iframe` |
+| `espais_test.qmd` | Metadades QGIS associades a les dades |
 
-## 4. Informació disponible
+## Format de les dades
 
-En seleccionar un punt del mapa, es mostra la informació següent:
+El fitxer `espais_test.geojson` és una `FeatureCollection` en el sistema de referència EPSG:25831. Cada element puntual conté informació com ara:
 
-- **Nom:** nom de l'Espai Test Agrari.
-- **Municipi:** municipi on s'ubica.
-- **Àmbit territorial:** àmbit territorial de referència.
-- **Estat:** situació actual de la iniciativa.
-- **Grup d'orientació:** classificació del grup productiu.
-- **Orientació productiva:** activitat productiva principal.
+- `Nom`
+- `Municipi`
+- `Ambit_territorial`
+- `Estat`
+- `Grup orientació`
+- `Orientació productiva`
+- `ID`
 
-## 5. Estructura dels fitxers
+Quan les coordenades o els atributs es modifiquin, cal conservar els noms de les propietats que utilitza `index.html`.
 
-El funcionament del mapa requereix els fitxers següents:
+## Execució local
 
-```text
-/
-├── index.html
-└── espais_test.geojson
+Com que l'aplicació carrega el fitxer GeoJSON mitjançant `fetch`, cal servir els fitxers amb un servidor HTTP local i no obrir `index.html` directament amb `file://`.
+
+Amb Python:
+
+```bash
+python -m http.server 8000
 ```
 
-- `index.html`: conté el codi HTML, els estils CSS i la lògica JavaScript necessaris per generar el mapa interactiu.
-- `espais_test.geojson`: conté les dades geogràfiques i els atributs dels Espais Test Agraris.
+Després, obriu <http://localhost:8000/> al navegador.
 
-**Important:** els dos fitxers han d'estar ubicats al mateix directori perquè el mapa pugui carregar correctament les dades.
+També podeu utilitzar l'execució amb Live Server o una altra extensió de servidor web estàtic.
 
-## 6. Tecnologies utilitzades
+## Publicació
 
-- **HTML5:** estructura del document.
-- **CSS3:** estils i presentació.
-- **JavaScript:** gestió de les dades i funcionalitats interactives.
-- **Leaflet 1.9.4:** biblioteca de visualització cartogràfica.
-- **Proj4js 2.11.0:** transformació de coordenades geogràfiques.
-- **OpenStreetMap:** cartografia base.
-- **GeoJSON:** format de dades geogràfiques.
+Aquest projecte està preparat per publicar-se mitjançant GitHub Pages des de l'arrel del repositori. Després de la publicació, actualitzeu la URL del mapa a `codi_html.html` si el nom de l'usuari o del repositori canvia.
 
-## 7. Sistema de coordenades
+## Dependències
 
-Les dades geogràfiques del fitxer `espais_test.geojson` han d'estar expressades en el sistema de referència **ETRS89 / UTM zona 31N (EPSG:25831)**.
+Les següents biblioteques es carreguen des de CDN:
 
-El codi JavaScript utilitza la biblioteca Proj4js per transformar les coordenades a **WGS84 (EPSG:4326)**, el sistema utilitzat per Leaflet per representar els punts sobre el mapa.
+- [Leaflet 1.9.4](https://leafletjs.com/)
+- [Proj4js 2.11.0](https://github.com/proj4js/proj4js)
+- Mapes base d'[OpenStreetMap](https://www.openstreetmap.org/) i de l'[Institut Cartogràfic i Geològic de Catalunya](https://www.icgc.cat/)
 
-## 8. Càrrega i visualització
-
-Per visualitzar correctament el mapa:
-
-1. Descarregar o copiar els fitxers `index.html` i `espais_test.geojson` en un mateix directori.
-2. Obrir el directori mitjançant un servidor web local o publicar-lo en un servidor web.
-3. Accedir a `index.html` des del navegador.
-
-**Nota:** és necessari utilitzar un servidor web per carregar correctament el fitxer GeoJSON mitjançant `fetch()`. Obrir directament l'HTML amb el protocol `file://` pot impedir la càrrega de les dades per les restriccions de seguretat del navegador.
-
-## 9. Actualització de les dades
-
-Per actualitzar la informació representada al mapa, cal modificar o substituir el fitxer `espais_test.geojson`, mantenint:
-
-- El nom del fitxer: `espais_test.geojson`.
-- El format de dades: GeoJSON.
-- La geometria dels registres: punts (`Point`).
-- El sistema de coordenades: EPSG:25831.
-- Els camps d'informació utilitzats pel mapa: `Nom`, `Municipi`, `Ambit_territorial`, `Estat`, `Grup orientació` i `Orientació productiva`.
-
-Les categories d'orientació productiva han de coincidir amb les definides al codi JavaScript perquè s'assignin correctament els colors i les capes de visualització.
-
-## 10. Consideracions
-
-- Cal disposar de connexió a Internet per carregar les biblioteques externes i la cartografia d'OpenStreetMap.
-- Els registres sense orientació productiva s'identifiquen com a «Sense informació».
-- Les categories no definides al diccionari de colors es representen en gris.
-- El mapa ajusta automàticament l'enquadrament inicial a la distribució dels punts disponibles.
-
----
-
-**Projecte:** Mapa interactiu dels Espais Test Agraris de Catalunya.
