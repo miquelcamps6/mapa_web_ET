@@ -18,28 +18,12 @@
       line-height: 1.45;
     }
 
-    .legend {
-      background: rgba(255, 255, 255, 0.95);
-      padding: 10px 12px;
-      border-radius: 5px;
-      box-shadow: 0 1px 5px rgba(0, 0, 0, 0.35);
-      line-height: 22px;
-      color: #333;
-    }
-
-    .legend strong {
-      display: block;
-      margin-bottom: 4px;
-    }
-
-    .legend i {
-      width: 14px;
-      height: 14px;
-      float: left;
-      margin: 4px 8px 0 0;
+    .map-marker-icon {
+      box-sizing: border-box;
+      padding: 3px;
+      background: #fff;
+      border: 1px solid #332b21;
       border-radius: 50%;
-      border: 1px solid #333;
-      opacity: 0.95;
     }
   </style>
 </head>
@@ -50,40 +34,52 @@
   <script src="https://unpkg.com/proj4@2.11.0/dist/proj4.js"></script>
 
   <script>
+    const catalunyaBounds = L.latLngBounds(
+      [40.4, 0.1],
+      [42.9, 3.35]
+    );
     const map = L.map('map', {
       preferCanvas: true
-    }).setView([41.8, 1.7], 8);
+    }).fitBounds(catalunyaBounds);
 
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    const openStreetMapLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'
     }).addTo(map);
+    const icgcLayer = L.tileLayer('https://geoserveis.icgc.cat/servei/catalunya/mapa-base/wmts/simplificat/MON3857NW/{z}/{x}/{y}.png', {
+      maxZoom: 20,
+      attribution: 'Catalunya &copy; <a href="https://www.icgc.cat/ca">ICGC</a> (CC-BY) / Resta món &copy; OpenMapTiles &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'
+    });
 
-    proj4.defs('EPSG:25831', '+proj=utm +zone=31 +ellps=GRS80 +towgs84=0,0,0,0,0,0,0 +units=m +no_defs');
-
-    const colors = {
-      'Cabrum de carn': '#e41a1c',
-      'Horta': '#377eb8',
-      'Oví de llet': '#984ea3',
-      'Cabrum de llet': '#ff7f00',
-      'Fruiters': '#4daf4a',
-      'Oví i cabrum de carn': '#a65628',
-      'Cultiu de secà': '#f2c800',
-      'Vinya': '#e78ac3'
+    const baseLayers = {
+      'OpenStreetMap': openStreetMapLayer,
+      'ICGC': icgcLayer
     };
 
-    const tipoLabel = (value) => value || 'Sense informació';
+    proj4.defs('EPSG:25831', '+proj=utm +zone=31 +ellps=GRS80 +towgs84=0,0,0,0,0,0,0 +units=m +no_defs');
 
     function popupContent(properties) {
       return `
         <strong>${properties.Nom || ''}</strong>
         <div><b>Municipi:</b> ${properties.Municipi || '-'}</div>
-        <div><b>Àmbit territorial:</b> ${properties.Ambit_territorial || '-'}</div>
         <div><b>Estat:</b> ${properties.Estat || '-'}</div>
-        <div><b>Grup d'orientació:</b> ${properties['Grup orientació'] || '-'}</div>
-        <div><b>Orientació productiva:</b> ${tipoLabel(properties['Orientació productiva'])}</div>
+        <div><b>Orientació productiva:</b> ${properties['Orientació productiva'] || 'Sense informació'}</div>
+        <div><b>FITXA DE PROJECTE:</b> PENDENT INCOPORAR ENLLAÇ</div>
       `;
     }
+
+    function imageMarker(iconUrl) {
+      return L.icon({
+        iconUrl,
+        className: 'map-marker-icon',
+        iconSize: [28, 28],
+        iconAnchor: [14, 14],
+        popupAnchor: [0, -14]
+      });
+    }
+
+    const goatIcon = imageMarker('icona_cabra.svg');
+    const hortaIcon = imageMarker('icona_cercles_verticals.svg');
 
     function projectPoint(coordinates) {
       const lonLat = proj4('EPSG:25831', 'EPSG:4326', coordinates);
@@ -96,84 +92,23 @@
         return response.json();
       })
       .then(data => {
-        const groups = {};
-
-        Object.keys(colors).forEach(type => {
-          groups[type] = L.featureGroup();
-        });
-        groups['Sense informació'] = L.featureGroup();
-
         data.features.forEach(feature => {
           if (!feature.geometry || feature.geometry.type !== 'Point') return;
 
           const properties = feature.properties || {};
-          const type = properties['Orientació productiva'] || 'Sense informació';
-          const color = colors[type] || '#666666';
+          const group = properties['Grup orientació'] || 'Sense informació';
           const latLng = projectPoint(feature.geometry.coordinates);
-
-          const marker = L.circleMarker(latLng, {
-            radius: 8,
-            fillColor: color,
-            color: '#333333',
-            weight: 1,
-            opacity: 1,
-            fillOpacity: 0.9
-          }).bindPopup(popupContent(properties));
-
-          if (!groups[type]) groups[type] = L.featureGroup();
-          groups[type].addLayer(marker);
+          const icon = group === 'Ramader' ? goatIcon : hortaIcon;
+          L.marker(latLng, { icon })
+            .bindPopup(popupContent(properties))
+            .addTo(map);
         });
 
-        const orderedTypes = [
-          'Cabrum de carn',
-          'Horta',
-          'Oví de llet',
-          'Cabrum de llet',
-          'Fruiters',
-          'Oví i cabrum de carn',
-          'Cultiu de secà',
-          'Vinya',
-          'Sense informació'
-        ];
+        L.control.layers(baseLayers, {}, { collapsed: false }).addTo(map);
 
-        const overlayLayers = {};
-        orderedTypes.forEach(type => {
-          if (groups[type] && groups[type].getLayers().length > 0) {
-            groups[type].addTo(map);
-            overlayLayers[type] = groups[type];
-          }
-        });
-
-        L.control.layers(null, overlayLayers, { collapsed: false }).addTo(map);
-
-        const allMarkers = L.featureGroup();
-        Object.values(groups).forEach(group => {
-          group.eachLayer(layer => allMarkers.addLayer(layer));
-        });
-
-        if (allMarkers.getLayers().length > 0) {
-          map.fitBounds(allMarkers.getBounds(), {
-            padding: [35, 35],
-            maxZoom: 10
-          });
-          setTimeout(() => map.invalidateSize(), 100);
-        }
+        setTimeout(() => map.invalidateSize(), 100);
 
         window.addEventListener('resize', () => map.invalidateSize());
-
-        const legend = L.control({ position: 'bottomright' });
-        legend.onAdd = function () {
-          const div = L.DomUtil.create('div', 'legend');
-          div.innerHTML = '<strong>Orientació productiva</strong>';
-
-          orderedTypes.forEach(type => {
-            if (overlayLayers[type]) {
-              div.innerHTML += `<i style="background:${colors[type] || '#666666'}"></i>${type}<br>`;
-            }
-          });
-          return div;
-        };
-        legend.addTo(map);
       })
       .catch(error => {
         console.error(error);
@@ -182,3 +117,4 @@
   </script>
 </body>
 </html>
+
