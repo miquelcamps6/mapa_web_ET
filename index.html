@@ -18,12 +18,22 @@
       line-height: 1.45;
     }
 
+    .leaflet-popup-content strong {
+      font-size: calc(1em + 2px);
+    }
+
+    .leaflet-popup-content-wrapper,
+    .leaflet-popup-tip {
+      background: #D9D470;
+      color: #332B21;
+    }
+
     .leaflet-tooltip {
       padding: 6px 9px;
-      color: #332b21;
+      color: #332B21;
       font-weight: 600;
-      background: #fff;
-      border: 1px solid #332b21;
+      background: #F0E87A;
+      border: 1px solid #332B21;
       border-radius: 4px;
       box-shadow: 0 2px 6px rgb(0 0 0 / 20%);
     }
@@ -51,6 +61,26 @@
     const map = L.map('map', {
       preferCanvas: true
     }).fitBounds(catalunyaBounds);
+
+    let isPopupOpen = false;
+
+    // Quan s'obre un popup
+    map.on('popupopen', () => {
+     isPopupOpen = true;
+      closeAllTooltips();
+    });
+
+    // Quan es tanca un popup
+    map.on('popupclose', () => {
+      isPopupOpen = false;
+    });
+
+    // Impedeix que s'obrin tooltips mentre hi ha un popup obert
+    map.on('tooltipopen', (e) => {
+      if (isPopupOpen) {
+        e.tooltip.close();
+      }
+    });
 
     const openStreetMapLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
@@ -131,3 +161,4 @@
   </script>
 </body>
 </html>
+
