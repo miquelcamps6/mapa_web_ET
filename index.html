@@ -59,8 +59,10 @@
       [42.9, 3.35]
     );
     const map = L.map('map', {
-      preferCanvas: true
+      preferCanvas: true,
+      zoomSnap:0.5
     }).fitBounds(catalunyaBounds);
+    map.setZoom(Math.floor(map.getZoom()) +0.5);
 
     let isPopupOpen = false;
 
