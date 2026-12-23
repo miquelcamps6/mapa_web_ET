@@ -13,4 +13,5 @@
 { "type": "Feature", "properties": { "fid": 12, "Municipi": "Albatàrrec", "Ambit_territorial": "Horts de Rufea", "Estat": "Actiu", "Grup orientació": "Agrícola", "Orientació productiva": "Fruiters", "Nom": "ET Ponent - Bioponent", "link_fitxa": "PENDENT FITXA" }, "geometry": { "type": "Point", "coordinates": [ 303176.109613484935835, 4611062.779208792373538 ] } },
 { "type": "Feature", "properties": { "fid": 13, "Municipi": "Sant Martí de Riucorb", "Ambit_territorial": "Sant Martí de Riucorb", "Estat": "Actiu", "Grup orientació": "Ramader", "Orientació productiva": "Oví de llet", "Nom": "ET Sant Martí de Riucorb", "link_fitxa": "PENDENT FITXA" }, "geometry": { "type": "Point", "coordinates": [ 337817.074376134783961, 4602724.009786864742637 ] } },
 { "type": "Feature", "properties": { "fid": 15, "Municipi": "Falset", "Ambit_territorial": "Priorat", "Estat": "Actiu", "Grup orientació": "Agrícola", "Orientació productiva": "Vinya i cultiu de secà", "Nom": "ET Falset - Marçà", "link_fitxa": "PENDENT FITXA" }, "geometry": { "type": "Point", "coordinates": [ 316927.454039310046937, 4557171.109517120756209 ] } }
+]
 }
