@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Espais test - Mapa interactiu</title>
+
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+  <style>
+    html, body, #map {
+      height: 100%;
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+    }
+
+    .leaflet-popup-content {
+      line-height: 1.45;
+    }
+
+    .leaflet-popup-content strong {
+      font-size: calc(1em + 2px);
+    }
+
+    .leaflet-popup-content-wrapper,
+    .leaflet-popup-tip {
+      background: #D9D470;
+      color: #332B21;
+    }
+
+    .leaflet-tooltip {
+      padding: 6px 9px;
+      color: #332B21;
+      font-weight: 600;
+      background: #F0E87A;
+      border: 1px solid #332B21;
+      border-radius: 4px;
+      box-shadow: 0 2px 6px rgb(0 0 0 / 20%);
+    }
+
+    .map-marker-icon {
+      box-sizing: border-box;
+      padding: 3px;
+      background: #fff;
+      border: 1px solid #332b21;
+      border-radius: 50%;
+    }
+  </style>
+</head>
+<body>
+  <div id="map"></div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/proj4@2.11.0/dist/proj4.js"></script>
+
+  <script>
+    const catalunyaBounds = L.latLngBounds(
+      [40.4, 0.1],
+      [42.9, 3.35]
+    );
+    const map = L.map('map', {
+      preferCanvas: true,
+      zoomSnap: 0.5
+    }).fitBounds(catalunyaBounds);
+    map.setZoom(Math.floor(map.getZoom()) + 0.5);
+
+    let isPopupOpen = false;
+
+    // Quan s'obre un popup
+    map.on('popupopen', () => {
+     isPopupOpen = true;
+      closeAllTooltips();
+    });
+
+    // Quan es tanca un popup
+    map.on('popupclose', () => {
+      isPopupOpen = false;
+    });
+
+    // Impedeix que s'obrin tooltips mentre hi ha un popup obert
+    map.on('tooltipopen', (e) => {
+      if (isPopupOpen) {
+        e.tooltip.close();
+      }
+    });
+
+    const openStreetMapLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'
+    }).addTo(map);
+    const icgcLayer = L.tileLayer('https://geoserveis.icgc.cat/servei/catalunya/mapa-base/wmts/simplificat/MON3857NW/{z}/{x}/{y}.png', {
+      maxZoom: 20,
+      attribution: 'Catalunya &copy; <a href="https://www.icgc.cat/ca">ICGC</a> (CC-BY) / Resta món &copy; OpenMapTiles &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'
+    });
+
+    const baseLayers = {
+      'OpenStreetMap': openStreetMapLayer,
+      'ICGC': icgcLayer
+    };
+
+    proj4.defs('EPSG:25831', '+proj=utm +zone=31 +ellps=GRS80 +towgs84=0,0,0,0,0,0,0 +units=m +no_defs');
+
+    function popupContent(properties) {
+      return `
+        <strong>${properties.Nom || ''}</strong>
+        <div><b>Municipi:</b> ${properties.Municipi || '-'}</div>
+        <div><b>Estat:</b> ${properties.Estat || '-'}</div>
+        <div><b>Orientació productiva:</b> ${properties['Orientació productiva'] || 'Sense informació'}</div>
+        <div><b>FITXA DE PROJECTE:</b> PENDENT INCOPORAR ENLLAÇ</div>
+      `;
+    }
+
+    function imageMarker(iconUrl) {
+      return L.icon({
+        iconUrl,
+        className: 'map-marker-icon',
+        iconSize: [28, 28],
+        iconAnchor: [14, 14],
+        popupAnchor: [0, -14]
+      });
+    }
+
+    const goatIcon = imageMarker('icona_cabra.svg');
+    const hortaIcon = imageMarker('icona_cercles_verticals.svg');
+
+    function projectPoint(coordinates) {
+      const lonLat = proj4('EPSG:25831', 'EPSG:4326', coordinates);
+      return [lonLat[1], lonLat[0]];
+    }
+
+    fetch('espais_test.geojson')
+      .then(response => {
+        if (!response.ok) throw new Error(`No s'ha pogut carregar el GeoJSON (${response.status})`);
+        return response.json();
+      })
+      .then(data => {
+        data.features.forEach(feature => {
+          if (!feature.geometry || feature.geometry.type !== 'Point') return;
+
+          const properties = feature.properties || {};
+          const group = properties['Grup orientació'] || 'Sense informació';
+          const latLng = projectPoint(feature.geometry.coordinates);
+          const icon = group === 'Ramader' ? goatIcon : hortaIcon;
+          L.marker(latLng, { icon })
+            .bindTooltip(properties.Nom || '', {
+              direction: 'top',
+              offset: [0, -14]
+            })
+            .bindPopup(popupContent(properties))
+            .addTo(map);
+        });
+
+        L.control.layers(baseLayers, {}, { collapsed: false }).addTo(map);
+
+        setTimeout(() => map.invalidateSize(), 100);
+
+        window.addEventListener('resize', () => map.invalidateSize());
+      })
+      .catch(error => {
+        console.error(error);
+        alert(error.message);
+      });
+  </script>
+</body>
+</html>
